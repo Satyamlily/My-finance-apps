@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827"><title>My Finance</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#172033;--muted:#778196;--line:#e8ebf1;--navy:#101827;--green:#13865c;--red:#d34b55;--blue:#4263eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:24px 18px 28px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:20px;font-weight:750}.sub{font-size:12px;color:#b7c1d2;margin-top:4px}
+.month{background:#263247;color:white;border:1px solid #43516a;padding:9px 10px;border-radius:10px;font-size:13px}
+.balance-label{color:#b7c1d2;font-size:12px;margin-top:24px}.balance{font-size:32px;font-weight:800;margin-top:5px;letter-spacing:-1px}
+.status-pill{display:inline-block;margin-top:10px;font-size:11px;padding:4px 9px;border-radius:999px;background:#1f3b32;color:#8be3bc}
+.status-pill.warn{background:#522a2e;color:#ffb4ba}
+.warn-banner{display:none;margin:14px 16px 0;padding:12px 14px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:12px;line-height:1.45}
+.warn-banner.show{display:block}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-12px 16px 0;position:relative}
+.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px}
+.metric .label{font-size:12px;color:var(--muted)}.metric .value{font-size:20px;font-weight:750;margin-top:7px}
+main{padding:16px;max-width:650px;margin:auto}.section-title{font-size:16px;font-weight:750;margin:20px 2px 11px}
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:10px}.goal-name{font-size:12px;color:var(--muted)}.goal-value{font-weight:750;font-size:18px;margin:6px 0}.track{height:6px;background:#edf0f5;border-radius:9px;overflow:hidden}.fill{height:100%;background:var(--green);border-radius:9px;width:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.action{border:0;border-radius:12px;padding:13px 8px;font-size:13px;font-weight:700;background:#eaf5ef;color:#116b49}.action:nth-child(2){background:#edf0ff;color:#344fc4}.action:nth-child(3){background:#fff4e7;color:#9b5b12}.action:nth-child(4){background:#ffedef;color:#b33c48}
+button{cursor:pointer}.panel{padding:16px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:12px;color:var(--muted)}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
+.primary{width:100%;border:0;background:var(--navy);color:#fff;padding:13px;border-radius:11px;font-weight:700;margin-top:12px}
+.transaction{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.transaction:last-child{border:0}.tname{font-weight:650;font-size:14px}.tmeta{font-size:11px;color:var(--muted);margin-top:4px}.amount{font-weight:750;white-space:nowrap}.positive{color:var(--green)}.negative{color:var(--red)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}.smallbtn{border:1px solid var(--line);background:#fff;padding:9px 11px;border-radius:9px;font-size:12px;font-weight:650}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:22px 0}.note{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 2px 28px}
+.delete{border:0;background:transparent;color:#a4acba;font-size:18px;padding:4px 7px}
+</style></head>
+<body>
+<header><div class="top"><div><div class="brand">My Finance</div><div class="sub">Your money, clearly managed</div></div><input class="month" id="month" type="month"></div>
+<div class="balance-label">Available balance this month</div><div class="balance" id="balance">₹0</div>
+<div class="status-pill" id="storageStatus">Checking storage...</div></header>
+<div class="metrics">
+<div class="metric"><div class="label">Income</div><div class="value positive" id="incomeTotal">₹0</div></div>
+<div class="metric"><div class="label">Expenses</div><div class="value negative" id="expenseTotal">₹0</div></div>
+<div class="metric"><div class="label">Savings + Funds</div><div class="value" id="savedTotal">₹0</div></div>
+<div class="metric"><div class="label">Investments</div><div class="value" id="investmentTotal">₹0</div></div>
+</div>
+<div class="warn-banner" id="warnBanner">
+  <strong>⚠️ Temporary viewer detected:</strong> Is viewer mein back/close karne par browser data delete kar sakta hai. Permanent save ke liye file ko <strong>Chrome browser</strong> mein kholein (ya GitHub Pages / Netlify par free host karein) aur band karne se pehle <strong>Backup data</strong> zaroor dabayein.
+</div>
+<main>
+<div class="section-title">Monthly goals</div>
+<div class="goals">
+<div class="panel"><div class="goal-name">Savings target · ₹2,000</div><div class="goal-value" id="savingGoalValue">₹0</div><div class="track"><div class="fill" id="savingBar"></div></div></div>
+<div class="panel"><div class="goal-name">Investment target · ₹2,000</div><div class="goal-value" id="investGoalValue">₹0</div><div class="track"><div class="fill" id="investBar"></div></div></div>
+<div class="panel"><div class="goal-name">Emergency fund · ₹10,000</div><div class="goal-value" id="emergencyValue">₹0</div><div class="track"><div class="fill" id="emergencyBar"></div></div></div>
+<div class="panel"><div class="goal-name">Business fund · custom</div><div class="goal-value" id="businessValue">₹0</div><div class="track"><div class="fill" id="businessBar"></div></div></div>
+</div>
+<div class="section-title">Quick add</div>
+<div class="actions">
+<button class="action" data-type="Income">＋ Income</button><button class="action" data-type="Savings">＋ Savings</button>
+<button class="action" data-type="Investment">＋ Investment</button><button class="action" data-type="Emergency Fund">＋ Emergency fund</button>
+</div>
+<div class="section-title">Add a transaction</div>
+<div class="panel"><form id="txForm"><div class="form-grid">
+<div class="field"><label>Type</label><select id="type"><option>Expense</option><option>Income</option><option>Savings</option><option>Investment</option><option>Emergency Fund</option><option>Business Fund</option><option>Learning Fund</option><option>Family</option></select></div>
+<div class="field"><label>Amount (₹)</label><input id="amount" type="number" min="1" step="1" placeholder="e.g. 500" required></div>
+<div class="field full"><label>Category / note</label><input id="noteInput" maxlength="70" placeholder="e.g. groceries, salary, course"></div>
+<div class="field"><label>Date</label><input id="date" type="date" required></div>
+<div class="field"><label>Payment method</label><select id="method"><option>Cash</option><option>UPI</option><option>Bank</option><option>Card</option></select></div>
+</div><button class="primary" type="submit">Save transaction</button></form></div>
+<div class="section-title">Transaction history</div>
+<div class="panel"><div id="history"></div></div>
+<div class="section-title">Data & reports</div>
+<div class="panel"><div class="tools"><button class="smallbtn" id="csv">Export CSV</button><button class="smallbtn" id="backup">Backup data</button><button class="smallbtn" id="restore">Restore backup</button><button class="smallbtn" id="clear">Clear all data</button></div><input id="restoreFile" type="file" accept="application/json" hidden></div>
+<div class="note">Your entries are saved in this browser on this device using both LocalStorage and IndexedDB. They are not automatically synced to another phone or backed up online. If you open the file from a temporary viewer (like Canvas or a file preview), data may reset when closed — open it in a regular browser or host it on a free HTTPS link for permanent saving. Export a backup regularly. Investment entries are only records of money you have invested; this app does not place trades or move money.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), KEY='myFinanceTransactionsV1', DB_NAME='MyFinanceDB', STORE='kv';
+let transactions=[];
+let storageOk=false, idbOk=false;
+
+function checkTempEnv(){
+  const p=location.protocol;
+  const inIframe=(window.self!==window.top);
+  return (p==='content:' || p==='blob:' || p==='data:' || inIframe);
+}
+
+function lsAvailable(){
+  try{
+    const test='__mf_test__';
+    localStorage.setItem(test,'1');
+    localStorage.removeItem(test);
+    return true;
+  }catch(e){return false}
+}
+
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)) return reject(new Error('No IDB'));
+    try{
+      const req=indexedDB.open(DB_NAME,1);
+      req.onupgradeneeded=()=>{
+        const db=req.result;
+        if(!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      };
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    }catch(e){reject(e)}
+  });
+}
+
+async function idbGet(){
+  try{
+    const db=await openDB();
+    idbOk=true;
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readonly');
+      const req=tx.objectStore(STORE).get(KEY);
+      req.onsuccess=()=>resolve(Array.isArray(req.result)?req.result:[]);
+      req.onerror=()=>reject(req.error);
+    });
+  }catch(e){return []}
+}
+
+async function idbSet(data){
+  try{
+    const db=await openDB();
+    idbOk=true;
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).put(data,KEY);
+      tx.oncomplete=()=>resolve(true);
+      tx.onerror=()=>reject(tx.error);
+    });
+  }catch(e){return false}
+}
+
+function updateStorageUI(lastSavedText){
+  const pill=$('storageStatus');
+  const warn=$('warnBanner');
+  const temp=checkTempEnv();
+  if((!storageOk && !idbOk) || temp){
+    pill.textContent=(storageOk||idbOk)?'Temporary viewer · Backup recommended':'Storage blocked · Backup needed';
+    pill.classList.add('warn');
+    warn.classList.add('show');
+  }else{
+    pill.textContent=lastSavedText?lastSavedText:'Storage active ✓ (Saved on device)';
+    pill.classList.remove('warn');
+    warn.classList.remove('show');
+  }
+}
+
+async function loadData(){
+  storageOk=lsAvailable();
+  let lsData=[];
+  if(storageOk){
+    try{
+      const raw=localStorage.getItem(KEY);
+      const parsed=JSON.parse(raw||'[]');
+      if(Array.isArray(parsed)) lsData=parsed;
+    }catch(e){lsData=[]}
+  }
+  const idbData=await idbGet();
+  if(idbData.length>lsData.length){
+    transactions=idbData;
+    if(storageOk){try{localStorage.setItem(KEY,JSON.stringify(transactions))}catch(e){}}
+  }else{
+    transactions=lsData;
+    if(lsData.length && idbOk) await idbSet(transactions);
+  }
+  updateStorageUI();
+  render();
+}
+
+async function save(){
+  let ok=false;
+  if(storageOk){
+    try{localStorage.setItem(KEY,JSON.stringify(transactions));ok=true}catch(e){}
+  }
+  const idbSaved=await idbSet(transactions);
+  if(idbSaved) ok=true;
+  if(ok){
+    const now=new Date();
+    const hh=String(now.getHours()).padStart(2,'0'), mm=String(now.getMinutes()).padStart(2,'0');
+    updateStorageUI(`Saved ✓ (${hh}:${mm})`);
+  }else{
+    updateStorageUI();
+    alert('Warning: Browser ne data save karne se mana kar diya. Kripya "Backup data" par tap karke file save kar lein.');
+  }
+}
+
+const today=new Date(), pad=n=>String(n).padStart(2,'0'), monthNow=`${today.getFullYear()}-${pad(today.getMonth()+1)}`;
+$('month').value=monthNow;$('date').value=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const current=()=>transactions.filter(t=>t.date.startsWith($('month').value));
+function render(){
+ const list=current(),sum=type=>list.filter(t=>t.type===type).reduce((a,t)=>a+t.amount,0);
+ const inc=sum('Income'),exp=sum('Expense'),sav=sum('Savings'),inv=sum('Investment'),em=sum('Emergency Fund'),biz=sum('Business Fund'),learn=sum('Learning Fund'),fam=sum('Family');
+ $('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('savedTotal').textContent=money(sav+em+biz+learn+fam);$('investmentTotal').textContent=money(inv);
+ $('balance').textContent=money(inc-exp-sav-inv-em-biz-learn-fam);
+ const goal=(id,bar,val,target)=>{ $(id).textContent=money(val);$(bar).style.width=Math.min(100,val/target*100)+'%' };
+ goal('savingGoalValue','savingBar',sav,2000);goal('investGoalValue','investBar',inv,2000);goal('emergencyValue','emergencyBar',em,10000);goal('businessValue','businessBar',biz,10000);
+ const hist=$('history');hist.innerHTML='';
+ if(!list.length){hist.innerHTML='<div class="empty">No transactions for this month yet.</div>';return}
+ list.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).forEach(t=>{
+  const row=document.createElement('div');row.className='transaction';
+  const left=document.createElement('div');left.style.minWidth='0';
+  const name=document.createElement('div');name.className='tname';name.textContent=t.note||t.type;
+  const meta=document.createElement('div');meta.className='tmeta';meta.textContent=`${t.type} · ${t.date} · ${t.method}`;
+  left.append(name,meta);
+  const right=document.createElement('div');right.style.display='flex';right.style.alignItems='center';right.style.gap='4px';
+  const amt=document.createElement('span');amt.className='amount '+(t.type==='Income'?'positive':t.type==='Expense'?'negative':'');amt.textContent=(t.type==='Income'?'+':'−')+money(t.amount);
+  const del=document.createElement('button');del.className='delete';del.textContent='×';del.title='Delete transaction';del.onclick=()=>{if(confirm('Delete this transaction?')){transactions=transactions.filter(x=>x.id!==t.id);save();render()}};
+  right.append(amt,del);row.append(left,right);hist.append(row);
+ });
+}
+$('month').addEventListener('change',render);
+$('txForm').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value);if(!amount||amount<=0)return;
+ transactions.push({id:Date.now()+Math.random(),type:$('type').value,amount,note:$('noteInput').value.trim(),date:$('date').value,method:$('method').value});
+ save();$('amount').value='';$('noteInput').value='';render();
+});
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>{$('type').value=b.dataset.type;$('amount').focus();window.scrollTo({top:document.querySelector('#txForm').getBoundingClientRect().top+window.scrollY-15,behavior:'smooth'})});
+$('csv').onclick=()=>{const rows=[['Date','Type','Amount','Note','Method'],...current().map(t=>[t.date,t.type,t.amount,t.note,t.method])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');download(new Blob([csv],{type:'text/csv'}),'finance-'+$('month').value+'.csv')};
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('backup').onclick=()=>download(new Blob([JSON.stringify(transactions,null,2)],{type:'application/json'}),'my-finance-backup.json');
+$('restore').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data)||!data.every(t=>t.type&&Number(t.amount)>0&&t.date))throw Error();if(confirm('Restore this backup? Current entries will be replaced.')){transactions=data;await save();render();alert('Backup restored.')}}catch(err){alert('Invalid backup file.')}e.target.value=''};
+$('clear').onclick=()=>{if(confirm('Permanently delete all transactions on this device? Export a backup first if needed.')){transactions=[];save();render()}};
+loadData();
+</script></body></html>
